@@ -1,0 +1,1143 @@
+$(function () {
+    // 允许跳转智慧北理的主题
+    var redirectZHBLTheme = 'bittest';
+    // 账号前两位满足该规则，在成功页进行自动跳转智慧北理
+    var redirectZHBLRule  = [98, 61, 75, 51, 62];
+
+    var lazyJumpTime = 500;
+
+    (function () {
+        //if (getQueryString('ticket')) location.href = 'https://i.bit.edu.cn/EIP/onewebsitehande/toPersonalCenterPage.htm?activePersonalHomeTab=true'
+        if (getQueryString('ticket')) location.href = 'https://i.bit.edu.cn/EIP/mixportal/framework.htm?activePersonalHomeTab=true'
+
+        var bgNum = 4;
+        var pcBgContainer = $('#pc-bg-container');
+        var randomIndex = Number((Math.random() * (bgNum - 1)).toFixed(0)) + 1;
+        var bgSrc = '/static/bit/images/background/' + randomIndex + '.jpg';
+        pcBgContainer.css({
+            'background-image': 'url(' + bgSrc + ')'
+        });
+    }());
+
+    $('#btn-sso').click(function () {
+        bitSSO();
+    });
+
+    function bitSSO() {
+        $.ajax({
+            url: '/v1/srun_portal_sso',
+            method: 'GET',
+            data: {
+                success: 'zhbl',
+                username: $('#username').val()
+            },
+            success: function (res) {
+                location.href = res.Redirect;
+            },
+        });
+    }
+
+    var host = location.protocol + '//'; // http://
+
+    if (isIPV6) {
+        if (portal.AuthIP6 != '') {
+            portal.AuthIP6 = '[' + portal.AuthIP6 + ']';
+        }
+        host += portal.AuthIP6 || location.hostname;
+    } else {
+        host += portal.AuthIP || location.hostname;
+    }
+
+    /**
+     * 设置 Cookie
+     * @name            {String}    Cookie 名称
+     * @value           {String}    Cookie 值
+     * @day             {Number}    有效期
+     */
+    var setCookie = function (name, value, day) {
+        if (day === undefined) day = 7;
+        var date = new Date();
+        date.setDate(date.getDate() + day);
+        document.cookie = name + '=' + value + ';expires=' + date;
+    };
+
+    /**
+     * 读取 Cookie
+     * @name            {String}    Cookie 名称
+     * @return          {String}    Cookie 值
+     */
+    var getCookie = function (name) {
+        var reg = RegExp(name + '=([^;]+)');
+        var arr = document.cookie.match(reg);
+        return arr ? arr[1] : false;
+    };
+
+    /**
+     * 删除 Cookie
+     * @name            {String}    Cookie 名称
+     */
+    var delCookie = function (name) {
+        setCookie(name, '', -1);
+    };
+
+    // 记住 域
+    (function () {
+        var cookie = {
+            domain: getCookie('domain'),
+        };
+        var hasDomain = $('#domain').val() !== undefined;
+        if (hasDomain && cookie.domain) {
+            $('#domain').val(cookie.domain);
+        }
+        $('#login').click(function () {
+            if (hasDomain) {
+                var domain = $('#domain').val();
+                setCookie('domain', domain);
+            }
+        });
+    })();
+
+    //自服务地址
+    var selfServiceIp = location.protocol + '//' + location.hostname + ':8800';
+    if (portal.ServiceIP != '') {
+        selfServiceIp = portal.ServiceIP;
+    }
+
+    /**
+     * Show Error Message
+     * @obj.success     {Boolean}   消息类型    Default:false
+     * @obj.message     {String}    消息内容
+     * @obj.back        {Boolean}   返回上页    Default:false
+     * @obj.callback    {Function}  确认回调
+     */
+    function showErrorMessage(obj) {
+        var success = obj.success;
+        var back = obj.back;
+        var message = translate[obj.message];
+        var callback = obj.callback;
+
+        //避免弹出空白窗口
+        if (typeof message == 'undefined') {
+            message = obj.message
+        }
+
+        layer.alert(message, {
+            icon: success ? 1 : 2,
+            skin: 'layui-layer-molv',
+            btn: [(translate['OK'] || 'OK')],
+            title: translate['Info'] || 'Info'
+        }, function (index) {
+            if (back) window.history.go(-1);
+            if (callback) callback();
+            layer.close(index);
+        });
+    }
+
+    /**
+     * to confirm Error
+     * @obj.btn     		{array}   按钮组    Default:false
+     * @obj.message     	{String}    消息内容
+     * @obj.success         {Function}   确认回调    Default:false
+     * @obj.cancel    		{Function}  取消回调
+     */
+    function toConfirmError(obj) {
+        var btn = obj.btn;
+        var msg = obj.message;
+        var fConfirm = obj.success;
+        var fCancel = obj.cancel;
+
+        //避免弹出空白窗口
+        if (typeof msg == 'undefined') {
+            msg = obj.msg
+        }
+
+        layer.confirm(msg, {
+            btn: obj.btn, //按钮
+            skin: 'layui-layer-molv',
+            icon: 6
+        }, function () {
+            fConfirm();
+        }, function () {
+            fCancel();
+        });
+    }
+
+    function getQueryString(name) {
+        var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)', 'i');
+        var r = window.location.search.substr(1).match(reg);
+        if (r != null) return unescape(r[2]);
+        return '';
+    }
+
+    //show log
+    function showLog(username) {
+        $.Log(host, {
+            username: username
+        }, function (data) {
+            var message = data.Message;
+            var error = 'NoResponseDataError';
+            if (data.Message != '') {
+                if (data.Message.indexOf('E') == 0) {
+                    error = data.Message.substr(0, 5);
+                } else {
+                    error = data.Message;
+                }
+            }
+            if (error != 'E2901' && typeof (translate[error]) != 'undefined') {
+                message = translate[error];
+            }
+            layer.alert(message, {
+                icon: 2,
+                skin: 'layui-layer-molv',
+                btn: [(translate['OK'] || 'OK')],
+                title: translate['Info'] || 'Info'
+            });
+        });
+    }
+
+    //if login to success page
+    if (typeof success == 'undefined' || !success) {
+        if ((typeof wechat == 'undefined' || !wechat) && (typeof msg == 'undefined' || !msg)) {
+            var wait = getQueryString('srun_wait');
+            if (wait != '1') {
+                $.Info(host, {}, function (data) {
+                    if (data.error == 'ok') {
+                        location.href = './srun_portal_success' + location.search;
+                    }
+                });
+            }
+        }
+    }
+
+    //self-service
+    $('#self-service').click(function () {
+        var ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+            base64 = $.base64;
+        base64.setAlpha(ALPHA);
+        var data = base64.encode(lang);
+
+        var username = $('#username').val(),
+            password = $('#password').val();
+        if (typeof username != 'undefined' && username != '') {
+            if (typeof password != 'undefined' && password != '') {
+                var pwd = md5(password);
+                data = base64.encode(lang + ':' + username + ':' + pwd);
+            }
+            if (typeof success != 'undefined' && success) {
+                data = base64.encode(lang + ':' + username + ':' + username);
+            }
+        }
+        window.open(selfServiceIp + '/site/sso?data=' + data);
+        return;
+    });
+
+    //Change Language
+    $('#language').click(function () {
+        var language = $(this).text();
+        var l = 'zh-CN';
+        if (typeof language != 'undefined' && language == 'English') {
+            l = 'en-US';
+        } else {
+            if (typeof lang != 'undefined') {
+                l = lang == 'zh-CN' ? 'en-US' : 'zh-CN';
+            }
+        }
+        $.Language(l);
+    });
+
+    var messageUri = '/v2/srun_portal_message';
+    if (portal.MsgApi == 'old') {
+        messageUri = '/v1/srun_portal_message';
+    }
+    //Message
+    $.Message(host, messageUri, {}, function (data) {
+        var viewType = $('#viewType').val();
+        if (data.Code == 0 && data.Data != null) {
+            if (data.Data.length > 0) {
+                if (portal.MsgApi == 'old') {
+                    $('#notice-title').text(data.Data[0].msg_head);
+                    $('#notice-content').html(data.Data[0].msg_con);
+                    return;
+                }
+
+                if (viewType === 'one' || typeof viewType == 'undefined') {
+                    $('#notice-title').text(data.Data[0].Title);
+                    $('#notice-content').html(data.Data[0].Content);
+                } else if (viewType === 'list') {
+                    $('.notice-heading')
+                        .after('<div class=\'notice-list\'><div class=\'notice-content\'></div></div>');
+                    //data.Data = data.Data.reverse();
+                    var href = selfServiceIp + '/news/view?id=';
+                    var pageNum = Math.ceil(data.Data.length / 3);
+                    var lastPage = data.Data.length % 3;
+                    var pageContent = new Array();
+                    var li = '';
+                    for (var i = 0; i < pageNum; i++) {
+                        // 控制器按钮
+                        li += '<li>' + (i + 1) + '</li>';
+                        // 末页内容
+                        if ((i + 1) == pageNum) {
+                            pageContent[i] = data.Data.slice(i * 3, i * 3 + lastPage);
+                        }
+                        // 内容
+                        pageContent[i] = data.Data.slice(i * 3, i * 3 + 3);
+                    }
+                    var control = '<div class=\'control\'><div></div><ul>' + li + '</ul></div>';
+                    if (pageNum > 1) $('.notice-list').append(control);
+                    var listEcho = function (n) {
+                        var content = '';
+                        for (var i = 0; i < pageContent[n].length; i++) {
+                            content += '<tr><td>' + (i + 1 + n * 3) + '</td><td><a href=\'' + href + pageContent[n][i].Id + '\' target=\'_blank\'>' + pageContent[n][i].Title + '</a></td><td>' + getMyDate((pageContent[n][i].Created_at) * 1000) + '</td></tr>';
+                        }
+                        var table = '<table class=\'table table-hover\'><thead><tr ><th>#</th><th>通知标题</th><th>通知时间</th></tr></thead><tbody>' + content + '</tbody></table>';
+                        $('.notice-list .notice-content').html(table);
+                    };
+                    listEcho(0);
+                    $('.notice-list .control li:eq(0)').addClass('active');
+                    $(document).on('click', '.notice-list .control li', function () {
+                        $('.notice-list .control li').removeClass('active');
+                        $(this).addClass('active');
+                        listEcho($(this).index());
+                    });
+                    $('.notice-heading').attr('style', 'margin:25px 0 0 10px;');
+
+                    var uiWidth = $('.control ul').width() + 10
+                    $('.control div').css('width', 'calc(100% - ' + uiWidth + 'px)');
+                    console.log($('.control div').width())
+                }
+            }
+        }
+    });
+
+    //时间戳转换成时间格式
+    function getMyDate(str) {
+        var oDate = new Date(str),
+            oYear = oDate.getFullYear(),
+            oMonth = oDate.getMonth() + 1,
+            oDay = oDate.getDate(),
+            oHour = oDate.getHours(),
+            oMin = oDate.getMinutes(),
+            oSen = oDate.getSeconds(),
+            oTime = oYear + '-' + getzf(oMonth) + '-' + getzf(oDay) + ' ' + getzf(oHour) + ':' + getzf(oMin) + ':' + getzf(oSen); //最后拼接时间
+        return oTime;
+    }
+
+    //补0操作
+    function getzf(num) {
+        if (parseInt(num) < 10) {
+            num = '0' + num;
+        }
+        return num;
+    }
+
+    function IpAlreadyRetryAuth(params) {
+        var logoutParams = {
+            ac_id: params.acid,
+            ip: params.ip,
+            username: params.username
+        };
+        //采用DM下线，避免有使用Mac无感知用户采用普通下线下不了问题
+        $.DM(host, logoutParams, function (data) {
+            if (data.error === 'ok') {
+                $.Login(host, params, function (resp) {
+                    if (resp.error === 'ok') {
+                        location.href = './srun_portal_success' + location.search;
+                        return;
+                    }
+                    showErrorMessage({
+                        message: resp.message
+                    });
+                });
+            } else {
+                //Show Error Message
+                showErrorMessage({
+                    message: data.message
+                });
+            }
+        });
+    }
+
+    //回车完成
+    $(document).keydown(function (e) {
+        if (e.keyCode === 13) {
+            $('#login').click().addClass('active');
+            setTimeout(function () {
+                $('#login').removeClass('active');
+            }, 100);
+        }
+    });
+
+    //Login
+    var isIgnore = 2
+    $(document).on('click', '#login', function () {
+        //username is empty
+        var username = $('#username').val();
+        if (username == '') {
+            $('#username').focus();
+            return;
+        }
+        //password is empty
+        var password = $('#password').val();
+        if (password == '') {
+            $('#password').focus();
+            return;
+        }
+        var acid = $('#ac_id').val(),
+            ip = $('#user_ip').val();
+
+        var otp = $('#otp').val();
+        if (typeof otp == 'undefined') {
+            otp = false;
+        } else {
+            otp = true;
+        }
+        var params = {
+            //username:$.trim(username).toLowerCase(),
+            username: $.trim(username),
+            domain: '',
+            password: password,
+            ac_id: acid,
+            ip: ip,
+            double_stack: 0,
+            otp: otp,
+            ignore: isIgnore
+        };
+        if ($('#cas_account').length > 0) {
+            params['cas_account'] = $('#cas_account').val();
+            if (params.cas_account == '') {
+                $('#cas_account').focus();
+                return;
+            }
+        }
+        if ($('#cas_password').length > 0) {
+            params['cas_password'] = $('#cas_password').val();
+            if (params.cas_password == '') {
+                $('#cas_password').focus();
+                return;
+            }
+        }
+        if ($('#domain').val() != undefined) {
+            params.domain = $('#domain').val();
+        }
+        var ua = window.navigator.userAgent;
+        var md = new MobileDetect(ua);
+        var mobile = md.mobile();
+        if ((!mobile && portal.DoubleStackPC) || (mobile && portal.DoubleStackMobile)) {
+            params.double_stack = 1;
+        }
+
+        $.Login(host, params, function (data) {
+            if (data.error === 'ok') {
+                //登录成功后，解除 srun_wait 限制
+                var uriParams = location.search;
+                var wait = getQueryString('srun_wait');
+                if (wait === '1') {
+                    uriParams = uriParams.replace(/srun_wait=1&/, '');
+                }
+
+                //判断是否符合双栈认证
+                if ((!mobile && portal.DoubleStackPC) || (mobile && portal.DoubleStackMobile)) {
+                    var doubleHost = location.protocol + '//';
+                    //判断当前Portal IP是否是IPv6，如果是则向v4的地址上进行双栈认证
+                    if (isIPV6) {
+                        //双栈地址是IPv4
+                        doubleHost += portal.AuthIP || location.hostname;
+                    } else {
+                        //IPv6认证地址
+                        if (portal.AuthIP6 != '') {
+                            portal.AuthIP6 = '[' + portal.AuthIP6 + ']';
+                        }
+                        doubleHost += portal.AuthIP6 || location.hostname;
+                    }
+
+                    params.double_stack = 0;
+                    params.ip = '';
+                    params.password = password;
+                    $.Login(doubleHost, params, function (data) {});
+
+                    setTimeout(function () {
+                        location.href = './srun_portal_success' + uriParams + '&srun_domain=' + params.domain;
+                    }, 500);
+                } else {
+                    if (data.message != '') {
+                        showErrorMessage({
+                            message: data.message
+                        });
+                    }
+
+                    //重定向到成功页
+                    setTimeout(function () {
+                        location.href = './srun_portal_success' + uriParams + '&srun_domain=' + params.domain;
+                    }, lazyJumpTime);
+                }
+                if (mobile) {
+                    setTimeout(function () {
+                        location.href = './srun_portal_success_mobile' + uriParams + '&srun_domain=' + params.domain;
+                    }, lazyJumpTime);
+                }
+            } else {
+                //先下线在上线
+                if (data.message === 'IpAlreadyOnlineError') {
+                    params.password = password;
+                    IpAlreadyRetryAuth(params);
+                } else {
+                    if (data.message === 'NoResponseDataError') {
+                        showLog(username);
+                        return;
+                    }
+                    // cas验证选择忽略
+                    if (data.message === 'EnterCasAccount') {
+                        var casPanel = new CasLogin();
+                        casPanel.alert();
+                        return;
+                    }
+                    //Show Error Message
+                    if (data.message === 'NotOnlineError') {
+                        setTimeout(function () {
+                            location.href = './srun_portal_success' + location.search;
+                        }, lazyJumpTime);
+                    } else {
+                        showErrorMessage({
+                            message: data.message
+                        });
+                    }
+                }
+            }
+        });
+    });
+
+    var CasLogin = function () {
+        var pc = {
+            dom: '\n<div class=\"login_box\">\n  <div class=\"box_header\">\n      <img src=\"./static/bit/images/top.jpg\" alt=\"\">\n  </div>\n  <div class=\"login_main\">\n      <div class=\"main_lf\">\n          <p>\n              <img src=\"./static/bit/images/login_title.png\" alt=\"\">\n          </p>\n          <div class=\"main_con\">\n              <ul>\n                  <li class=\"fir\">\n                      <span>\u7528\u6237\u540D\uFF1A</span>\n                      <input id=\"cas_account\" placeholder=\"\u5B66\u53F7\u6216\u5DE5\u53F7\" style=\"text-indent: 10px;\" type=\"text\">\n                  </li>\n                  <li class=\"fir\">\n                      <span>\u5BC6\u7801\uFF1A</span>\n                      <input id=\"cas_password\" class=\"psw\" style=\"text-indent: 10px;\" type=\"password\">\n                  </li>\n                  <li class=\"btn_img\">\n                      <input type=\"image\" id=\"login\" src=\"./static/bit/images/dl.png\">\n                  </li>\n              </ul>\n          </div>\n      </div>\n      <div class=\"main_rg\">\n          <div class=\"rg_tit1\">\n              <b>\u7EDF\u4E00\u8EAB\u4EFD\u8BA4\u8BC1\u662F\u4EC0\u4E48\uFF1F</b>\n          </div>\n          <p class=\"rg_text\">\n              \u7EDF\u4E00\u8EAB\u4EFD\u8BA4\u8BC1\u662F\u6570\u5B57\u6821\u56ED\u7684\u4E00\u4E2A\u57FA\u7840\u670D\u52A1\uFF0C\u901A\u8FC7\u5B83\u60A8\u6BCF\u5929\u6253\u5F00\u6D4F\u89C8\u5668\uFF0C\u53EA\u9700\u8F93\u5165\u4E00\u6B21\u5BC6\u7801\uFF0C\u4FBF\u53EF\u767B\u5F55\u6570\u5B57\u6821\u56ED\u7684\u5404\u9879\u670D\u52A1\u3002\n          </p>\n          <div class=\"rg_tit2\">\n              <b>\u6211\u7684\u7EDF\u4E00\u8EAB\u4EFD\u8BA4\u8BC1\u7528\u6237\u540D\u662F\u4EC0\u4E48\uFF1F</b>\n          </div>\n          <p class=\"rg_text\">\n              \u5982\u679C\u60A8\u662F\u5317\u7406\u5DE5\u5B66\u751F\uFF0C\u60A8\u7684\u5B66\u53F7\u5C31\u662F\u60A8\u7684\u7528\u6237\u540D\uFF1B\u5982\u679C\u60A8\u662F\u5317\u7406\u5DE5\u7684\u6559\u804C\u5DE5\uFF0C\u60A8\u768410\u4F4D\u5DE5\u53F7\u5C31\u662F\u60A8\u7684\u7528\u6237\u540D\u3002\uFF08\u539F 5 \u4F4D\u5DE5\u53F7\u524D\u52A0 61201\uFF0C\u539F 4 \u4F4D\u5DE5\u53F7\u524D\u52A0 612009\uFF09\n          </p>\n          <div class=\"rg_tit1\">\n              <b>\u6211\u7684\u521D\u59CB\u5BC6\u7801\u662F\u4EC0\u4E48\uFF1F</b>\n          </div>\n          <p class=\"rg_text\">\n              \u521D\u6B21\u4F7F\u7528\u7EDF\u4E00\u8EAB\u4EFD\u8BA4\u8BC1\u7CFB\u7EDF\u9700\u8981\u5148\u6CE8\u518C\u6FC0\u6D3B\uFF0C\u70B9\u51FB\u767B\u5F55\u6309\u94AE\u4E0B\u65B9\u7684\u201C\u6CE8\u518C\u6FC0\u6D3B\u201D\uFF0C\u6309\u7167\u9875\u9762\u63D0\u793A\u8F93\u5165\u76F8\u5E94\u7684\u64CD\u4F5C\uFF0C\u5373\u53EF\u5B8C\u6210\u6FC0\u6D3B\u64CD\u4F5C\u3002\u5728\u8FD9\u4E2A\u8FC7\u7A0B\u4E2D\u5BC6\u7801\u7531\u60A8\u81EA\u5DF1\u8BBE\u7F6E\u3002\n          </p>\n          <div class=\"rg_tit2\">\n              <b>\u5982\u4F55\u4FEE\u6539\u5BC6\u7801\uFF1F</b>\n          </div>\n          <p class=\"rg_text\">\n              \u82E5\u60A8\u5FD8\u8BB0\u5BC6\u7801\uFF0C\u53EF\u70B9\u51FB\u767B\u5F55\u6309\u94AE\u4E0B\u65B9\u7684\u201C\u5FD8\u8BB0\u5BC6\u7801\u201D\u627E\u56DE\u3002\u82E5\u60A8\u65E0\u6CD5\u901A\u8FC7\u7CFB\u7EDF\u627E\u56DE\uFF0C\u4E3A\u786E\u4FDD\u60A8\u7684\u8D26\u6237\u5B89\u5168\uFF0C\u8BF7\u60A8\u643A\u5E26\u6709\u6548\u8BC1\u4EF6\u5230\u4E2D\u5173\u6751\u6821\u533A\u7F51\u7EDC\u4FE1\u606F\u6280\u672F\u4E2D\u5FC3312\u5BA2\u670D\u5927\u5385\u529E\u7406\u5BC6\u7801\u91CD\u7F6E\u3002\n          </p>\n          <div class=\"rg_tit1\">\n              <b>\u5E38\u89C1\u95EE\u9898</b>\n          </div>\n          <p class=\"rg_text\">\n              \u82E5\u60A8\u6FC0\u6D3B\u7EDF\u4E00\u8EAB\u4EFD\u8BA4\u8BC1\u9047\u5230\u4EE5\u4E0B\u95EE\u9898\uFF1A\uFF081\uFF09\u627E\u4E0D\u5230\u4E2A\u4EBA\u4FE1\u606F\uFF1B\uFF082\uFF09\u4E2A\u4EBA\u8EAB\u4EFD\u4FE1\u606F\u4E0D\u6B63\u786E\uFF1B\uFF083\uFF09\u8D26\u53F7\u5DF2\u51BB\u7ED3\u6216\u8FBE\u5230\u4F7F\u7528\u5BFF\u547D;\uFF084\uFF09\u4E0D\u5728\u53EF\u6CE8\u518C\u65F6\u95F4\u5185\uFF1B\u8BF7\u60A8\u8054\u7CFB\u7F51\u7EDC\u4FE1\u606F\u6280\u672F\u4E2D\u5FC368914833\u5904\u7406\u3002\n          </p>\n          <div class=\"rg_tit2\">\n              <b>\u4FDD\u969C\u4E2A\u4EBA\u9690\u79C1</b>\n          </div>\n          <p class=\"rg_text\">\n              \u4E3A\u907F\u514D\u60A8\u7684\u8D26\u53F7\u88AB\u76D7\u7528\uFF0C\u8BF7\u60A8\u5728\u9996\u6B21\u767B\u5F55\u540E\u4FEE\u6539\u60A8\u7684\u4E2A\u4EBA\u5BC6\u7801\u3002\u5F53\u60A8\u4E0D\u518D\u4F7F\u7528\u7531\u672C\u8EAB\u4EFD\u8BC1\u8BA4\u8BC1\u7CFB\u7EDF\u63D0\u4F9B\u9A8C\u8BC1\u7684\u5E94\u7528\u65F6\uFF0C\u8BF7\u9000\u51FA\u5E76\u5F7B\u5E95\u5173\u95ED\u6D4F\u89C8\u5668\u3002\u5728\u8FD9\u91CC\u60A8\u53EF\u4EE5\u67E5\u8BE2\u5230\u60A8\u8D26\u53F7\u7684\u4F7F\u7528\u8BB0\u5F55\u3002\n          </p>\n      </div>\n  </div>\n  <div class=\"footer\">\n      \u5317\u4EAC\u7406\u5DE5\u5927\u5B66\u7248\u6743\u6240\u6709 \u6280\u672F\u652F\u6301\uFF1A\u7F51\u7EDC\u670D\u52A1\u4E2D\u5FC3 \u8054\u7CFB\u7535\u8BDD\uFF1A68914833\n  </div>\n</div>',
+            css: "*{margin:0;padding:0}\nul li{list-style:none}\ninput{background:0 0;outline:0;border:none}\n.login_box{background-color:#f8f5f1;width:1137px;margin:0 auto}\n.box_header{height:174px;width:100%;overflow:hidden}\n.login_main{height:710px;width:86%;margin:0 auto;background:#f8f5f1;overflow:hidden}\n.main_lf{width:343px;margin-top:76px;float:left}\n.main_con{margin-top:30px;width:342px}\n.main_con li span{width:90px;display:inline;line-height:64px;font-family:'\u5FAE\u8F6F\u96C5\u9ED1';font-size:18px;color:#60b270}\n.fir input{width:248px;height:44px;line-height:40px;background:#f2faf4;border:1px solid #e1dddb;vertical-align:middle}\n.psw{margin-left:18px}\n.btn_img{margin-top:10px}\n.btn_img input{}\n.main_rg{width:570px;height:450px;margin-top:76px;float:right;font-family:'\u5FAE\u8F6F\u96C5\u9ED1';line-height:24px}\n.main_rg .rg_tit1{line-height:16px;font-size:15px;color:#c16c33}\n.main_rg .rg_text{line-height:22px;font-size:15px;color:#8e8d8b;margin-top:5px;margin-bottom:15px}\n.main_rg .rg_tit2{line-height:16px;font-size:15px;color:#0d8b60}\n.footer{width:100%;height:54px;line-height:50px;font-size:16px;text-align:center;background:#eee6dd;color:#666}\n",
+        }
+        var phone = {
+            dom: "\n<div class=\"login_box\"><div class=\"box_header\"><img src=\"./static/bit/images/logo.jpg\" alt=\"\"></div><div class=\"login_main\"><p><img src=\"./static/bit/images/lock.png\" alt=\"\"></p><p class=\"main_title\">\u7EDF\u4E00\u8EAB\u4EFD\u8BA4\u8BC1</p><div class=\"main_con\"><ul class=\"con_frm\"><li><input id=\"cas_account\" name=\"username1\" placeholder=\"\u5B66\u53F7/\u5DE5\u53F7\" style=\"text-indent:20px\" type=\"text\" class=\"fir\"></li><li><input id=\"cas_password\" class=\"psw\" name=\"password1\" placeholder=\"\u5BC6\u7801\" style=\"text-indent:20px\" type=\"password\"></li></ul><p><input type=\"submit\" value=\"\u767B \u5F55\" class=\"buttons\" id=\"login\"></p></div></div><div class=\"footer\"><div class=\"copyright\">\u5317\u4EAC\u7406\u5DE5\u5927\u5B66\u7248\u6743\u6240\u6709 \u6280\u672F\u652F\u6301\uFF1A\u7F51\u7EDC\u670D\u52A1\u4E2D\u5FC3<br>\u8054\u7CFB\u7535\u8BDD\uFF1A68914833</div></div></div>\n",
+            css: "\n*{margin:0;padding:0}ul li{list-style:none}body{font-size:62.5%;font-family:\"\u5FAE\u8F6F\u96C5\u9ED1\";color:#666;background:#f8f5f1;overflow:hidden}.login_box{width:100%;margin:0 auto;background-color:#f8f5f1}.box_header{width:100%;overflow:hidden;height:194px}.box_header img{width:100%;height:auto;overflow:hidden}.login_main{padding-top:.5em;height:600px;max-width:450px;margin:0 auto;overflow:hidden}.login_main p{text-align:center}.login_main p img{width:4em}.login_main .main_title{font-size:2em;color:#bb6438;height:1.6em;line-height:1.6em}.main_con{margin:.8em 10%}.con_frm{margin-bottom:.6em;background:#f2faf4;border:1px solid #e1dddb;border-radius:.3em;overflow:hidden}.con_frm li{height:40px}.con_frm input{width:96%;height:30px;font-size:13px;font-weight:700;vertical-align:middle;background:0 0;border:0;color:#d2d4d2;color:#333}.con_frm .fir{border-bottom:1px solid #e1dddb;color:#333}input:focus{border:1px solid #6ac;box-shadow:0 0 5px #6ac;outline:0}.buttons{width:100%;height:2em;vertical-align:middle;background:#60b270;border:0;color:#fff;font-size:1.4em;text-indent:20px;cursor:pointer;margin-bottom:.4em;border-radius:.3em}.footer{position:fixed;right:0;width:100%;bottom:0;height:54px;line-height:50px;font-size:12px;text-align:center;background:#eee6dd}.copyright{height:1.8em;line-height:1.8em;font-size:1.2em;text-align:center;background:#eee6dd}\n"
+        };
+
+        this.alert = function () {
+            //单选
+            showErrorMessage({
+                message: '为了进一步解决校内系统多个账号问题、提升师生用户体验，网络计费认证系统正在启用与学校统一身份认证系统相同的用户账号和密码。请点击“确认”按钮，按系统提示操作完成账号切换，原账号和密码将停止使用。切换过程中如遇到问题，请拨打技术支持电话68914829，核对修改个人信息。',
+                callback: function () {
+                    createPanel();
+                }
+            });
+            //多选
+            /*toConfirmError({
+                 btn: ['下次再说', '立即确认'],
+                 message: '为确保您的上网账号与统一身份认证账号一致，需要输入统一身份账号和密码进行确认!',
+                 success: function () {
+                     isIgnore = 1
+                     $("#login").trigger("click");
+                 },
+                 cancel: function () {
+                     createPanel();
+                 }
+            })*/
+        }
+
+        function createPanel() {
+            var mobile = document.body.offsetWidth < 768;
+            var container = document.createElement('div');
+            var css = mobile ? phone.css : pc.css;
+            container.style.position = 'fixed';
+            container.style.top = '0';
+            container.style.left = '0';
+            container.style.width = '100%';
+            container.style.height = '100%';
+            container.style.background = '#FFFFFF';
+            container.style.zIndex = '9999';
+            container.innerHTML = mobile ? phone.dom : pc.dom;
+            $('body').append(container);
+            $('head').append('<style>' + css + '</style>');
+        }
+    }
+
+    //Logout DM
+    $('#logout-dm').click(function () {
+        //username is empty
+        var username = $('#username').val();
+        if (username == '') {
+            $('#username').focus();
+            return;
+        }
+        var params = {
+            username: username,
+            domain: '',
+            ac_id: $('#ac_id').val(),
+            ip: $('#user_ip').val()
+        };
+        if ($('#domain').val() != undefined) {
+            params.domain = $('#domain').val();
+        }
+        $.DM(host, params, function (data) {
+            if (data.error == 'ok') {
+                //Show DM Logout OK!
+                setTimeout(function () {
+                    location.href = './srun_portal_pc' + location.search + '&srun_domain=' + params.domain;
+                }, lazyJumpTime)
+            } else {
+                if (data.message == 'NoResponseDataError') {
+                    showLog(username);
+                    return;
+                }
+                //Show Error Message
+                showErrorMessage({
+                    message: data.message
+                });
+            }
+        });
+    });
+
+    //Logout
+    $('#logout').click(function () {
+        var acid = $('#ac_id').val(),
+            username = $('#username').val();
+        var params = {
+            username: username,
+            ac_id: acid,
+            ip: $('#user_ip').val(),
+            domain: $('#domain').val()
+        };
+        var ua = window.navigator.userAgent;
+        var md = new MobileDetect(ua);
+        var mobile = md.mobile();
+        $.Logout(host, params, function (data) {
+            if (data.error == 'ok') {
+                isLogin = false;
+                //判断是否符合双栈认证
+                if ((!mobile && portal.DoubleStackPC) || (mobile && portal.DoubleStackMobile)) {
+                    var doubleHost = location.protocol + '//';
+                    if (isIPV6) {
+                        doubleHost += portal.AuthIP || location.hostname;
+                    } else {
+                        if (portal.AuthIP6 != '') {
+                            portal.AuthIP6 = '[' + portal.AuthIP6 + ']';
+                        }
+                        doubleHost += portal.AuthIP6 || location.hostname;
+                    }
+
+                    params.double_stack = 0;
+                    params.ip = '';
+                    $.Logout(doubleHost, params, function (data) {
+                        if (data.error == 'ok') {
+                            //Redirect Login Page
+                            location.href = './index_' + acid + '.html?srun_wait=1';
+                        }
+                    });
+                } else {
+                    setTimeout(function () {
+                        //Redirect Login Page
+                        location.href = './index_' + acid + '.html?srun_wait=1';
+                    }, lazyJumpTime)
+                }
+            } else {
+                if (data.message == 'NoResponseDataError') {
+                    showLog(username);
+                    return;
+                }
+                //Show Error Message
+                showErrorMessage({
+                    message: data.message,
+                    back: true
+                });
+            }
+        });
+    });
+
+    //Get Verify Code
+    //clearTimeout(loading);//停止倒计时
+    $('#code').click(function () {
+        $this = $(this);
+        if ($this.hasClass('disabled')) {
+            return false;
+        }
+        //phone is phone?
+        var phone = $('#username').val();
+        if (phone == '') {
+            $('#username').focus();
+            return;
+        }
+        var ip = $('#user_ip').val();
+        var mac = $('#user_mac').val();
+        var wait = 60,
+            loading;
+
+        function time(t) {
+            if (t == 1) {
+                $this.text(translate['GetVerifyCode'] || '获取验证码');
+                $this.removeClass('disabled');
+            } else {
+                t--;
+                $this.text(t + (translate['S'] || '秒'));
+                loading = setTimeout(function () {
+                    time(t);
+                }, 1000);
+            }
+        }
+
+        $this.addClass('disabled');
+        time(wait);
+        var params = {
+            phone: phone,
+            ip: ip,
+            mac: mac
+        };
+        $.GetVerifyCode(host, params, function (data) {
+            if (data.error == 'ok') {
+                //Show Success Message
+                showErrorMessage({
+                    success: true,
+                    message: 'SendVerifyCodeOK'
+                });
+            } else {
+                //Stop
+                clearTimeout(loading);
+                $this.text(translate['GetVerifyCode'] || '获取验证码');
+                $this.removeClass('disabled');
+                //Show Error Message
+                showErrorMessage({
+                    message: data.message
+                });
+            }
+        });
+    });
+
+    //SMS Auth
+    $('#sms-login').click(function () {
+        //phone is phone?
+        var phone = $('#username').val();
+        if (phone == '') {
+            $('#username').focus();
+            return;
+        }
+        //vcode is empty
+        var vcode = $('#vcode').val();
+        if (vcode == '') {
+            $('#vcode').focus();
+            return;
+        }
+        var ip = $('#user_ip').val();
+        var mac = $('#user_mac').val();
+        var ac_id = $('#ac_id').val();
+        var params = {
+            phone: phone,
+            ip: ip,
+            mac: mac,
+            vcode: vcode,
+            ac_id: ac_id
+        };
+        $.SmsAuth(host, params, function (data) {
+            if (data.error == 'ok') {
+                //Redirect Success Page
+                location.href = './srun_portal_success' + location.search;
+            } else {
+                if (data.message == 'NoResponseDataError') {
+                    showLog('smpv_' + phone);
+                    return;
+                }
+                //Show Error Message
+                showErrorMessage({
+                    message: data.message
+                });
+            }
+        });
+    });
+
+    $('#ddi-double-auth').click(function () {
+        $.DdiDoubleAuth(host, function (data) {
+            if (data.code != 0) {
+                alert(data.message);
+                return;
+            }
+            alert(data.message);
+        });
+    });
+
+    //Success Page
+    if (typeof success != 'undefined' && success) {
+        $.Info(host, {}, function (data) {
+            if (data.error == 'ok') {
+                $.Detect(host, function (response) {
+                    if (response.Redirect) {
+                        if ($.isMobile() && response.Mobile != '') {
+                            window.open(response.Mobile);
+                        } else if (response.Pc != '') {
+                            window.open(response.Pc);
+                        }
+                    }
+                });
+                $('#username').val(data.user_name);
+                $('#user_name').html(data.user_name);
+                $('#used_flow').html(data.used_flow);
+                $('#used_time').html(data.used_time);
+                $('#balance').html(data.balance);
+                $('#ip').html(data.ip);
+                var domain = getQueryString('srun_domain');
+                if (domain != '' && data.domain != '' && data.user_name.indexOf(data.domain) == -1) {
+                    $('#domain').val('@' + data.domain);
+                }
+
+                redirectByRule(data.user_name);
+            } else {
+                //show error message
+                showErrorMessage({
+                    message: data.message,
+                    back: true,
+                });
+            }
+        });
+        if ($('#visitor-qrcode').length > 0) {
+            $('#visitor-qrcode').click(function () {
+                var params = {
+                    uri: '/api/v1/user/token-visitors',
+                    user_name: $('#username').val()
+                };
+                $.PortalProxy(host, params, function (response) {
+                    if (response.error == 'ok') {
+                        layer.open({
+                            title: '',
+                            btn: [],
+                            content: $('#formbox').html(),
+                            shade: 0.7,
+                            shadeClose: true
+                        });
+                        $('#layer-qrcode').qrcode({
+                            text: JSON.stringify(response.data),
+                            height: 150,
+                            width: 150,
+                            background: '#ffffff',
+                            foreground: '#4086CE'
+                        });
+                    } else {
+                        layer.alert(response.message, {
+                            icon: 2,
+                            skin: 'layui-layer-molv',
+                            btn: '确定',
+                            title: '信息'
+                        });
+                    }
+                });
+            });
+        }
+    }
+
+    function redirectByRule (username) {
+        var theme = getQueryString('theme');
+
+        if (theme !== redirectZHBLTheme) return
+        if (getQueryString('ignoreRedirect') === '1') return
+
+        if (username.length !== 10) return
+        if (isNaN(parseInt(username))) return
+        if (redirectZHBLRule.indexOf(parseInt(username.substring(0, 2))) === -1) return
+        if (parseInt(username.substring(2, 6)) < 2000) return
+        if (parseInt(username.substring(2, 6)) > new Date().getFullYear()) return
+
+        bitSSO();
+    }
+
+    //Qrcode Page
+    if (typeof qrcode != 'undefined' && qrcode) {
+        var username = $('#username').val();
+        var params = {
+            key: $('#key').val(),
+            username: username,
+            ac_id: $('#ac_id').val()
+        };
+        $.Qrcode(host, params, function (data) {
+            if (data.error == 'ok') {
+                //Redirect Success Page
+                location.href = './srun_portal_success?ac_id=' + params.ac_id + '&theme=' + theme;
+            } else {
+                //Show Error Message
+                if (data.message == 'NoResponseDataError') {
+                    showLog(username);
+                    return;
+                }
+                showErrorMessage({
+                    message: data.message
+                });
+            }
+        });
+    }
+
+    //Wechat
+    if (typeof wechat != 'undefined' && wechat) {
+        var ua = navigator.userAgent;
+        var isIOS = false;
+        if (ua.indexOf('iPhone') != -1 || ua.indexOf('iPod') != -1 || ua.indexOf('iPad') != -1) { //iPhone|iPod|iPad
+            isIOS = true;
+        }
+        var wifiConfig = {
+            mac: getQueryString('rmac'),
+            bssid: getQueryString('bssid'),
+            token: getQueryString('sruntoken')
+        };
+        if (isIOS && location.search.indexOf('sruntoken') == -1) { //now request provisional release
+            var params = {
+                ac_id: acid,
+                ip: ip
+            };
+            $.Release(host, params, function (data) {
+                if (data.error == 'ok') {
+                    $('#call').text(translate['Wait'] || '请等待...');
+                    $('#call').addClass('disabled');
+                    wifiConfig = data.wifiConfig;
+                    location.href = './srun_portal_weixin' + location.search + '&rmac=' + wifiConfig.mac + '&bssid=' + wifiConfig.bssid + '&sruntoken=' + wifiConfig.token;
+                    return;
+                }
+                //show error message
+                showErrorMessage({
+                    message: data.message
+                });
+                //disabled
+                $('#call').addClass('disabled');
+            });
+        }
+        $('#call').click(function () {
+            if ($(this).hasClass('disabled')) {
+                showErrorMessage({
+                    message: 'IsEvokingWeChat',
+                });
+                return false;
+            }
+            $('#call').addClass('disabled');
+            if (!isIOS) { //no ios,request provisional release and auth
+                var params = {
+                    ac_id: acid,
+                    ip: ip,
+                    ssid: ssid
+                };
+                $.WeixinRelease(host, params, function (data) {
+                    if (data.error == 'ok') {
+                        config = data.wifiConfig;
+                        Wechat_GotoRedirect(
+                            config.appid,
+                            config.extend,
+                            config.timestamp,
+                            config.sign,
+                            config.shop_id,
+                            config.authUrl,
+                            config.mac,
+                            config.ssid,
+                            config.bssid
+                        );
+                        return;
+                    }
+                    //show error message
+                    showErrorMessage({
+                        message: data.message
+                    });
+                });
+            } else {
+                //weixin auth
+                var params = {
+                    ac_id: acid,
+                    ip: ip,
+                    ssid: ssid,
+                    bssid: wifiConfig.bssid || '',
+                    mac: wifiConfig.mac || '',
+                    token: wifiConfig.token || ''
+                };
+                $.WeiXinCall(host, params, function (data) {
+                    if (data.error == 'ok') {
+                        config = data.wifiConfig;
+                        Wechat_GotoRedirect(
+                            config.appid,
+                            config.extend,
+                            config.timestamp,
+                            config.sign,
+                            config.shop_id,
+                            config.authUrl,
+                            config.mac,
+                            config.ssid,
+                            config.bssid
+                        );
+                        return;
+                    }
+                    //show error message
+                    showErrorMessage({
+                        message: data.message
+                    });
+                });
+            }
+        });
+    }
+
+    //SSO
+    if (typeof sso != 'undefined' && sso) {
+        $.SSO(host, {}, function (data) {
+            if (data.error === 'ok') {
+                //Redirect success page
+                location.href = './srun_portal_success?ac_id=' + data.ac_id;
+            } else {
+                if (data.code === 301) {
+                    location.href = data.redirect;
+                } else if (data.code === 200) {
+                    return true;
+                } else {
+                    //Show Error Message
+                    /*showErrorMessage({
+                        message: data.message
+                    });*/
+                    // 出错后，将错误写到页面上，取消loading效果
+                    $(".loading").removeClass("loading").addClass("loading-end").html(translate[data.message]);
+                }
+            }
+        });
+    }
+
+    //统一认证入口 oauth协议认证入口
+    $('#ssoLogin').click(function () {
+        var ssoError = getQueryString('ssoError');
+        if (ssoError == '1') {
+            alert('请使用本地认证服务登陆，若需访问单点登陆，删除地址栏中 &ssoError=1 并刷新浏览器');
+        } else {
+            // oauth 主题下的 cas 设置的是 oauth = true,所以与sso不影响
+            return location.href = '/srun_portal_sso' + location.search;
+        }
+    });
+
+    //oauth 协议认证
+    if (typeof oauth !== 'undefined' && oauth) {
+        //针对映射地址来处理，如果浏览器的主机是映射地址， 认证成功后下线提示设备不在线。需要将
+        if (location.host != portal.AuthIP) {
+            location.href = location.protocol + '//' + portal.AuthIP + '/srun_portal_sso' + location.search;
+        }
+
+        // 为单点登陆增加超时判断 (10s)
+        var timeout = true;
+        setTimeout(function () {
+            if (timeout) {
+                showErrorMessage({
+                    message: 'SsoServerError',
+                    callback: function () {
+                        location.href = './srun_portal_pc' + location.search;
+                    }
+                });
+            }
+        }, 10000);
+
+        $.OAuth(host, {}, function (data) {
+            if (data.error === 200) {
+                //Redirect success page
+                location.href = '/srun_portal_success?ac_id=' + data.ac_id;
+            } else {
+                // 301 重定向
+                if (data.code === 301) location.href = data.redirect;
+
+                // 501 错误，弹框确认回调为返回登录页
+                if (data.code === 501) {
+                    showErrorMessage({
+                        message: data.message,
+                        callback: function () {
+                            location.href = host;
+                        }
+                    });
+                }
+
+                // 502 域名校验不合法，弹框确认回调为返回登录页，并禁止再次单点登陆
+                if (data.code === 502) {
+                    showErrorMessage({
+                        message: data.message,
+                        callback: function () {
+                            location.href = host + '&ssoError=1';
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    function utf16to8(str) {
+        var out,
+            i,
+            len,
+            c;
+        out = '';
+        len = str.length;
+        for (i = 0; i < len; i++) {
+            c = str.charCodeAt(i);
+            if ((c >= 0x0001) && (c <= 0x007F)) {
+                out += str.charAt(i);
+            } else if (c > 0x07FF) {
+                out += String.fromCharCode(0xE0 | ((c >> 12) & 0x0F));
+                out += String.fromCharCode(0x80 | ((c >> 6) & 0x3F));
+                out += String.fromCharCode(0x80 | ((c >> 0) & 0x3F));
+            } else {
+                out += String.fromCharCode(0xC0 | ((c >> 6) & 0x1F));
+                out += String.fromCharCode(0x80 | ((c >> 0) & 0x3F));
+            }
+        }
+        return out;
+    }
+
+    //Qrcode
+    var socket = false;
+    $('.login-table a').on('click', function () {
+        if ($(this).hasClass('checked') !== true) {
+            $('.login-table a').removeClass('checked');
+            $(this).addClass('checked');
+        }
+        if ($(this).parent().hasClass('login-table-l') !== true) {
+            $('#out-qrcode').html('');
+            $('#login-form').addClass('hidden');
+            $('#out-qrcode').removeClass('hidden');
+            var info = {
+                'ac_id': $('#ac_id').val(),
+                'ip': $('#user_ip').val()
+            };
+            var ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+                base64 = $.base64;
+            base64.setAlpha(ALPHA);
+            i = base64.encode(JSON.stringify(info));
+            var params = {
+                'Tips': utf16to8('请在\'迅连\'小程序中扫码认证'),
+                'info': i
+            };
+            var text = JSON.stringify(params);
+            var $li_1 = $('<div id=\'out-qrcode1\'class=\'col-xs-12 col-md-6\' style=\'float: left;\'><div class=\'out-qrcode1\'></div><p class=\'text-center\'style="font-size:16px;">第二步:小程序中认证后<br/>点击右上角扫这里</p></div>');
+            var $parent = $('#out-qrcode');
+            $parent.append($li_1);
+            $('.out-qrcode1').qrcode({
+                text: text,
+                height: 150,
+                width: 150,
+                src: '/static/images/basic/qrcode-logo.png',
+                background: '#ffffff', //背景颜色
+                foreground: '#4086CE' //前景颜色
+            });
+            $('#out-qrcode')
+                .prepend('<div class="col-xs-12 col-md-6" style=" float: left; text-align: center;"><img src="/static/images/basic/small-app-logo.jpg" style="width:150px;height:150px;vertical-align:inherit;"/><p class=\'text-center\' style="font-size:16px;">第一步:扫这里<br/>进入迅连小程序上网</p></div>');
+
+            // 连接socket
+            var uid = $('#user_ip').val() + $('#ac_id').val();
+            socket = io('http://' + document.domain + ':2120');
+            socket.on('connect', function () {
+                socket.emit('login', uid);
+            });
+            socket.on('new_msg', function (msg) {
+                console.log(msg);
+            });
+            socket.on('update_online_count', function (online_stat) {
+                console.log(online_stat);
+            });
+            // 扫码登录成功时
+            socket.on('qrcode_auth_success', function (data) {
+                console.log(data);
+                setTimeout(function () {
+                    location.reload();
+                }, 1000);
+            });
+        } else {
+            // 关闭socket
+            if (socket !== false) {
+                socket.close();
+            }
+            location.reload();
+        }
+    });
+});
